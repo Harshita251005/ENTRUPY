@@ -43,6 +43,31 @@ All endpoints require the Header: `X-API-Key: super-secret-key`
 | GET | `/api/v1/products/{id}`| Single product details & price history array. |
 | GET | `/api/v1/analytics` | Aggregate stats dashboard API. |
 
+## Web Interface (Frontend)
+The application serves a robust, responsive Single Page Application natively running **Vanilla JS and Vanilla CSS** at `http://localhost:8000/`. Features include:
+- **Glassmorphism Aesthetic**: Rich dark-mode panels with smooth layout transitions and responsive grid structures.
+- **Dynamic Dashboards**: `Chart.js` integrates automatically to map Source distribution (Doughnut Chart) and Average Brand Pricing (Bar Chart).
+- **Interactive Product Modal**: Clicking any tracked luxury item renders a detailed card featuring its image, condition statistics, and an active embedded Line Graph mapping its Price History over time.
+- **Live Filtering**: Sort datasets directly through the UI dropdowns querying the DB incrementally.
+
+## Project Structure
+```text
+├── app/
+│   ├── main.py        # FastAPI initialization and REST endpoint logic
+│   ├── models.py      # SQLAlchemy DB schema (Product, PriceHistory, ApiKey, EventOutbox)
+│   ├── schemas.py     # Pydantic validation schemas
+│   ├── database.py    # Async SQLite configuration engine
+│   ├── collector.py   # Async loop parsing local JSON with exponential backoff
+│   └── notifier.py    # Webhook Outbox worker dispatching events
+├── sample_products/   # Base JSON repository from Grailed, 1stdibs, and Fashionphile
+├── static/
+│   ├── index.html     # Core HTML UI DOM
+│   ├── app.js         # Navigation, Fetching, and ChartJS logic
+│   └── styles.css     # CSS Custom properties and Glassmorphism styling
+├── test_main.py       # Pytest configurations covering edge cases
+└── requirements.txt   # Pinned deterministic dependencies
+```
+
 ## Design Decisions
 
 ### Data Deduplication handling across marketplaces?
