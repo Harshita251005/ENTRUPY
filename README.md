@@ -48,9 +48,14 @@ The application serves a robust, responsive Single Page Application natively run
 - **Glassmorphism Aesthetic**: Rich dark-mode panels natively layering frosted filters over an ambient custom mesh-gradient background.
 - **Real-Time Polling & Telemetry**: Native JavaScript `setInterval` fetches telemetry dynamically every 10 seconds, pushing data locally to a live **⚡ Ingestion Log** feed and a **💎 Top Tier Assets** leaderboard. 
 - **Pro-level UX Skeletons**: Employs shimmering API CSS skeleton states (`<div class="skeleton">`) while awaiting database IO completion, completely replacing standard empty whitespace states.
+- **Intelligent Color Theming**: Features a fully native **Dark / Light mode toggle** bound mathematically to CSS variables, dynamically adjusting chart contrast thresholds and backdrop blurs on the fly without page reloads.
 - **Trend Indicators & Dynamic Dashboards**: Mathematical positive/negative percentage trends (`+12%`, `-5%`) map explicitly against SVGs. Enhanced Chart.js `DataLabels` CDN integration actively pushes percentage metrics onto the exterior of radial distribution doughnuts.
 - **Interactive Product Modal**: Clicking any tracked luxury item renders a detailed card featuring its image, condition statistics, and an active embedded Line Graph mapping its Price History over time.
 - **Live Filtering**: Sort datasets directly through the UI dropdowns querying the DB incrementally.
+
+## Backend Architecture (FastAPI + SQLAlchemy)
+
+- **Async Database Hooks**: Actively utilizes `lazy="selectin"` eager loading parameters at the SQLAlchemy ORM layer to guarantee Pydantic seamlessly handles zero-latency async relationship serialization when mapping endpoints.
 
 ## Project Structure
 ```text
