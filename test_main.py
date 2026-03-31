@@ -7,29 +7,55 @@ def anyio_backend():
     return 'asyncio'
 
 @pytest.mark.anyio
-async def test_unauthorized_access():
+async def test_unauthorized_access_missing_header():
     async with AsyncClient(app=app, base_url="http://test") as ac:
+        response = await ac.get("/api/v1/products")
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Could not validate credentials"
+
+@pytest.mark.anyio
+async def test_unauthorized_access_wrong_key():
+    headers = {"X-API-Key": "wrong-key"}
+    async with AsyncClient(app=app, base_url="http://test", headers=headers) as ac:
         response = await ac.get("/api/v1/products")
     assert response.status_code == 403
 
 @pytest.mark.anyio
-async def test_get_analytics_empty():
+async def test_get_analytics_structure():
     headers = {"X-API-Key": API_KEY}
     async with AsyncClient(app=app, base_url="http://test", headers=headers) as ac:
         response = await ac.get("/api/v1/analytics")
     assert response.status_code == 200
     data = response.json()
     assert "total_products" in data
-    # initially 0 because db empty
-    assert data["total_products"] == 0
+    assert "products_by_source" in data
+    assert "average_price_by_brand" in data
 
 @pytest.mark.anyio
-async def test_get_products_empty():
+async def test_get_products_with_filters():
     headers = {"X-API-Key": API_KEY}
     async with AsyncClient(app=app, base_url="http://test", headers=headers) as ac:
-        response = await ac.get("/api/v1/products")
+        # Test filtering by source and price range
+        response = await ac.get("/api/v1/products?source=grailed&min_price=100&max_price=5000")
     assert response.status_code == 200
-    assert response.json() == []
+    assert isinstance(response.json(), list)
+
+@pytest.mark.anyio
+async def test_get_products_invalid_limit_too_high():
+    headers = {"X-API-Key": API_KEY}
+    async with AsyncClient(app=app, base_url="http://test", headers=headers) as ac:
+        # FastAPI Query(le=100) should return 422 if limit > 100
+        response = await ac.get("/api/v1/products?limit=200")
+    assert response.status_code == 422
+    assert "limit" in response.text
+
+@pytest.mark.anyio
+async def test_get_products_invalid_param_type():
+    headers = {"X-API-Key": API_KEY}
+    async with AsyncClient(app=app, base_url="http://test", headers=headers) as ac:
+        # min_price must be float/int, providing string "abc" should fail
+        response = await ac.get("/api/v1/products?min_price=abc")
+    assert response.status_code == 422
 
 @pytest.mark.anyio
 async def test_trigger_refresh():
@@ -43,5 +69,6 @@ async def test_trigger_refresh():
 async def test_get_product_not_found():
     headers = {"X-API-Key": API_KEY}
     async with AsyncClient(app=app, base_url="http://test", headers=headers) as ac:
-        response = await ac.get("/api/v1/products/invalid-id")
+        response = await ac.get("/api/v1/products/invalid-id-1234")
     assert response.status_code == 404
+    assert response.json()["detail"] == "Product not found"

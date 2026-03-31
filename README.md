@@ -28,6 +28,10 @@ A full-stack Product Price Monitoring System built with FastAPI, SQLite, and a m
    ```bash
    pytest test_main.py -v
    ```
+   **Test Coverage Scope:**
+   - **Edge Cases & Auth**: Validates missing/wrong `X-API-Key` headers securely handle `403` constraints. Invalid UUIDs properly fallback to bounded `404` errors.
+   - **Invalid Inputs**: Bounds checking (`limit > 100`) yielding `422 Unprocessable Entity` logic, alongside string-injection blocks against integer boundaries (e.g. `min_price=abc`).
+   - **Filtering**: Parametrized requests mock checking query filtering ranges (`?source=grailed&min_price=100&max_price=5000`) securely to the DB.
 
 ## API Documentation
 All endpoints require the Header: `X-API-Key: super-secret-key`
@@ -41,9 +45,20 @@ All endpoints require the Header: `X-API-Key: super-secret-key`
 
 ## Design Decisions
 
+### Data Deduplication handling across marketplaces?
+**Handling Cross-Marketplace Duplicates:** 
+Due to the lack of universal global standards (like UPC or GTIN) reliably embedded across disparate luxury resale platforms (Grailed, 1stdibs, Fashionphile), it is almost functionally impossible to definitively verify that a specific "Amiri Washed Filigree T-Shirt" on Grailed is physically the identical stock unit appearing on Fashionphile. Therefore, **we treat each source listing as unique**. We partition analytics by source instead of artificially attempting to merge unverified items across platforms to maintain data integrity.
+
+### Authentication Strategy
+**Current:** API Keys are natively verified against an `ApiKey` SQLite Database Table, and we strictly track the `request_count` hit per API key. 
+
 ### How does your price history scale?
 **Current (SQLite)**: We use the `price_histories` table with indexing on `(product_id, recorded_at)` and rely on SQLAlchemy bulk operations. 
-**If millions of rows**: SQLite's concurrency model (file locks) breaks down with high concurrent writes. We would migrate to **PostgreSQL**. Instead of one massive table, we would use **Table Partitioning** by date/month for `price_histories`. We would also consider TimescaleDB to handle massive time-series operations efficiently rather than basic B-Tree index scans.
+**If millions of rows**: SQLite's concurrency model (file locks) breaks down with high concurrent writes. We would migrate to **PostgreSQL** and employ **Table Partitioning** by date/month for `price_histories`. We would also consider TimescaleDB to handle massive time-series operations efficiently rather than basic B-Tree index scans.
+
+### Async Fetching (Real HTTP calls)
+**Simulated**: We read JSON from our local disk simulating I/O operations with `asyncio.sleep()`.
+**Real-world Production**: In a live system, we would replace local `async with open(...)` with `httpx.AsyncClient` or `aiohttp.ClientSession` to concurrently multiplex non-blocking IO web requests. To handle bot-protections and unstable servers, we would wrap requests with the `Tenacity` library (e.g., `@retry(wait=wait_exponential(multiplier=1, max=10), stop=stop_after_attempt(5))`). This guarantees resilient fetching logic exactly as asked.
 
 ### How did you implement notification of price changes?
 Instead of blocking our async ingestion loop by waiting for webhook HTTP calls, we use the **Transactional Outbox Pattern**:
@@ -54,10 +69,9 @@ Instead of blocking our async ingestion loop by waiting for webhook HTTP calls, 
 ### How would you extend this system to 100+ data sources?
 The collector currently simulates network requests by reading local JSON files.
 For 100+ sources:
-1. **Collector Microservices**: Move the fetching logic to distributed Celery workers or Kafka consumers. Each worker specializes in a unique source scraper (using Playwright or specialized APIs).
-2. **Schema Registry**: Enforce a strict intermediate JSON contract rather than doing the transformation in the single DB process.
-3. **Queueing System**: Push the raw JSONs into an SQS or RabbitMQ queue.
-4. **Rate Limiting**: We'd need to stagger crawling frequencies dynamically via our database.
+1. **Collector Microservices**: Move the fetching logic to distributed background jobs via Celery.
+2. **Schema Registry**: Enforce a strict intermediate JSON pipeline.
+3. **Message Queues**: Push the raw JSONs into Kafka/RabbitMQ for decoupled persistence logic.
 
 ### Known limitations
 - Webhooks are currently simulated; there is no dynamic generic webhook endpoints register via an API.

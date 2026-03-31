@@ -41,3 +41,11 @@ class EventOutbox(Base):
     retry_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     next_retry_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+class ApiKey(Base):
+    __tablename__ = "api_keys"
+
+    key = Column(String, primary_key=True)
+    owner_name = Column(String, nullable=False)
+    request_count = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

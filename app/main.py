@@ -11,8 +11,8 @@ import logging
 import asyncio
 from datetime import datetime
 
-from app.database import engine, Base, get_db
-from app.models import Product, PriceHistory, EventOutbox
+from app.database import engine, Base, get_db, AsyncSessionLocal
+from app.models import Product, PriceHistory, EventOutbox, ApiKey
 from app.schemas import ProductResponse, AnalyticsResponse
 from app.collector import run_collection
 from app.notifier import outbox_processor
@@ -23,9 +23,17 @@ logger = logging.getLogger(__name__)
 API_KEY = "super-secret-key"
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
-def get_api_key(api_key: str = Security(api_key_header)):
-    if api_key == API_KEY:
-        return api_key
+async def get_api_key(api_key: str = Security(api_key_header), db: AsyncSession = Depends(get_db)):
+    if not api_key:
+        raise HTTPException(status_code=403, detail="Could not validate credentials")
+    stmt = select(ApiKey).where(ApiKey.key == api_key)
+    result = await db.execute(stmt)
+    db_key = result.scalar_one_or_none()
+    
+    if db_key:
+        db_key.request_count += 1
+        await db.commit()
+        return db_key.key
     raise HTTPException(status_code=403, detail="Could not validate credentials")
 
 # Initialize app
@@ -43,7 +51,15 @@ app.add_middleware(
 async def startup_event():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    logger.info("Database initialized")
+    
+    async with AsyncSessionLocal() as session:
+        stmt = select(ApiKey).where(ApiKey.key == API_KEY)
+        result = await session.execute(stmt)
+        if not result.scalar_one_or_none():
+            session.add(ApiKey(key=API_KEY, owner_name="System Admin"))
+            await session.commit()
+            
+    logger.info("Database initialized with seed keys")
     asyncio.create_task(outbox_processor())
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
