@@ -19,7 +19,7 @@ class Product(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
-    price_history = relationship("PriceHistory", back_populates="product", cascade="all, delete-orphan")
+    price_history = relationship("PriceHistory", back_populates="product", cascade="all, delete-orphan", lazy="selectin")
 
 class PriceHistory(Base):
     __tablename__ = "price_histories"
