@@ -87,7 +87,20 @@ function setupEventListeners() {
             productModal.classList.add('hidden');
         }
     });
+
+    const themeToggleBtn = document.getElementById('themeToggle');
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            document.documentElement.setAttribute('data-theme', isLight ? 'dark' : 'light');
+            if (charts.source) renderSourceChart(lastSourceData);
+            if (charts.brand) renderBrandChart(lastBrandData);
+        });
+    }
 }
+
+let lastSourceData = {};
+let lastBrandData = {};
 
 async function loadDashboard() {
     try {
@@ -113,6 +126,9 @@ async function loadDashboard() {
             document.getElementById('trendAvg').innerHTML = `${data.trends.avg} &darr;`;
             document.getElementById('trendActivity').innerHTML = `${data.trends.activity} &uarr;`;
         }
+        
+        lastSourceData = data.products_by_source;
+        lastBrandData = data.average_price_by_brand;
 
         renderFeeds(data.recent_activity, data.top_products);
         renderSourceChart(data.products_by_source);
@@ -170,7 +186,7 @@ function renderProductsGrid(products) {
     productsGrid.innerHTML = '';
     
     if (products.length === 0) {
-        productsGrid.innerHTML = '<p style="color:var(--text-secondary)">No products found.</p>';
+        productsGrid.innerHTML = '<p style="color:var(--text-muted); padding:2rem; font-weight:500;">No products have been ingested yet. Please click "Trigger Refresh" on the sidebar.</p>';
         return;
     }
 
