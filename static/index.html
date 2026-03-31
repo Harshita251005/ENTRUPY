@@ -10,6 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+    <div class="ambient-bg"></div>
     <div class="app-container">
         <!-- Sidebar Navigation -->
         <nav class="sidebar">
@@ -85,24 +86,29 @@
 
     <!-- Product Detail Modal -->
     <div id="productModal" class="modal hidden">
-        <div class="modal-content glass-panel">
+        <div class="modal-content">
             <button class="close-modal">&times;</button>
-            <div class="modal-body">
-                <div class="product-info-left">
-                    <img id="modalImage" src="" alt="Product Image">
-                    <h2 id="modalBrand"></h2>
-                    <p id="modalModel"></p>
-                    <a id="modalUrl" href="#" target="_blank" class="btn-outline">View on Source</a>
+            
+            <div class="modal-image-col">
+                <img id="modalImage" src="" alt="Product Image">
+            </div>
+            
+            <div class="modal-info-col">
+                <h2 id="modalBrand"></h2>
+                <p class="modal-subtitle" id="modalModel"></p>
+                
+                <div class="current-price-badge">
+                    <span>Current Price</span>
+                    <strong id="modalPrice"></strong>
                 </div>
-                <div class="product-info-right">
-                    <div class="current-price-badge">
-                        <span>Current Price</span>
-                        <strong id="modalPrice"></strong>
-                    </div>
-                    <div class="history-chart-container">
-                        <canvas id="priceHistoryChart"></canvas>
-                    </div>
+                
+                <div class="history-chart-container">
+                    <canvas id="priceHistoryChart"></canvas>
                 </div>
+                
+                <a id="modalUrl" href="#" target="_blank" class="btn-primary" style="margin-top: 2rem; width: max-content; padding: 0.75rem 2rem;">
+                    View on Original Source
+                </a>
             </div>
         </div>
     </div>

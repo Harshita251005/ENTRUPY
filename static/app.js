@@ -123,11 +123,15 @@ function renderProductsGrid(products) {
         const div = document.createElement('div');
         div.className = 'product-card';
         div.innerHTML = `
-            <img src="${p.image_url}" alt="Product" class="product-image" onerror="this.src='https://via.placeholder.com/300x250/111/444?text=No+Image'">
+            <div class="product-image-wrapper">
+                <img src="${p.image_url}" alt="Product" class="product-image" onerror="this.src='https://via.placeholder.com/300x250/111/444?text=No+Image'">
+            </div>
             <div class="product-info">
-                <span class="brand-tag">${p.brand}</span>
-                <span class="source-tag">${p.source}</span>
-                <div class="p-model">${p.model.substring(0, 50)}${p.model.length > 50 ? '...' : ''}</div>
+                <div class="product-tags">
+                    <span class="brand-tag">${p.brand}</span>
+                    <span class="source-tag">${p.source}</span>
+                </div>
+                <div class="p-model">${p.model}</div>
                 <div class="p-price">${formatPrice(p.current_price, p.currency)}</div>
             </div>
         `;
