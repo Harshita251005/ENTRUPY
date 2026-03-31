@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrupy Price Monitor</title>
+    <meta name="description" content="Real-time multi-marketplace price monitoring system">
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="logo">
+                <h1>Price<span>Monitor</span></h1>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-view="dashboard">Dashboard</li>
+                <li data-view="products">Products</li>
+            </ul>
+            <div class="action-box">
+                <button id="refreshBtn" class="btn-primary">
+                    <span class="btn-icon">↻</span> Trigger Refresh
+                </button>
+                <div id="refreshStatus" class="status-msg hidden">Refreshed successfully!</div>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Dashboard View -->
+            <section id="dashboardView" class="view active-view">
+                <header>
+                    <h2>Overview Analytics</h2>
+                    <p class="subtitle">Aggregate market insights</p>
+                </header>
+
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <h3>Total Products Tracking</h3>
+                        <div class="stat-value" id="statTotalProducts">0</div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <h3>Sources Tracked</h3>
+                        <div class="stat-value" id="statTotalSources">0</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container glass-panel">
+                        <h3>Products by Source</h3>
+                        <canvas id="sourceChart"></canvas>
+                    </div>
+                    <div class="chart-container glass-panel" style="grid-column: span 2;">
+                        <h3>Average Price by Brand (USD)</h3>
+                        <canvas id="brandChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Products View -->
+            <section id="productsView" class="view hidden-view">
+                <header class="products-header">
+                    <h2>Product Explorer</h2>
+                    <div class="filters">
+                        <select id="sourceFilter" class="filter-select">
+                            <option value="">All Sources</option>
+                            <option value="grailed">Grailed</option>
+                            <option value="fashionphile">Fashionphile</option>
+                            <option value="1stdibs">1stdibs</option>
+                        </select>
+                        <button id="applyFiltersBtn" class="btn-secondary">Apply Filters</button>
+                    </div>
+                </header>
+
+                <div class="products-grid" id="productsGrid">
+                    <!-- Products injected via JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Product Detail Modal -->
+    <div id="productModal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <button class="close-modal">&times;</button>
+            <div class="modal-body">
+                <div class="product-info-left">
+                    <img id="modalImage" src="" alt="Product Image">
+                    <h2 id="modalBrand"></h2>
+                    <p id="modalModel"></p>
+                    <a id="modalUrl" href="#" target="_blank" class="btn-outline">View on Source</a>
+                </div>
+                <div class="product-info-right">
+                    <div class="current-price-badge">
+                        <span>Current Price</span>
+                        <strong id="modalPrice"></strong>
+                    </div>
+                    <div class="history-chart-container">
+                        <canvas id="priceHistoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
