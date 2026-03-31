@@ -25,8 +25,15 @@ const closeModalBtn = document.querySelector('.close-modal');
 document.addEventListener('DOMContentLoaded', () => {
     initNavigation();
     loadDashboard();
+    startPolling();
     setupEventListeners();
 });
+
+let pollInterval;
+function startPolling() {
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(loadDashboard, 10000); // Pro UX real-time polling
+}
 
 function initNavigation() {
     navLinks.forEach(link => {
@@ -87,13 +94,61 @@ async function loadDashboard() {
         const res = await fetch('/api/v1/analytics', { headers: HEADERS });
         const data = await res.json();
         
-        document.getElementById('statTotalProducts').innerText = data.total_products;
-        document.getElementById('statTotalSources').innerText = Object.keys(data.products_by_source).length;
+        // Update Stats & Remove Skeletons
+        const elTotal = document.getElementById('statTotalProducts');
+        elTotal.innerText = data.total_products;
+        elTotal.classList.remove('skeleton-text');
+        
+        const elSources = document.getElementById('statTotalSources');
+        elSources.innerText = Object.keys(data.products_by_source).length;
+        elSources.classList.remove('skeleton-text');
+        
+        const elChanges = document.getElementById('statPriceChanges');
+        elChanges.innerText = data.recent_activity.filter(a => a.action !== 'Item Added').length;
+        elChanges.classList.remove('skeleton-text');
 
+        // Update Trends
+        if(data.trends) {
+            document.getElementById('trendTotal').innerHTML = `${data.trends.total} &uarr;`;
+            document.getElementById('trendAvg').innerHTML = `${data.trends.avg} &darr;`;
+            document.getElementById('trendActivity').innerHTML = `${data.trends.activity} &uarr;`;
+        }
+
+        renderFeeds(data.recent_activity, data.top_products);
         renderSourceChart(data.products_by_source);
         renderBrandChart(data.average_price_by_brand);
     } catch (e) {
         console.error("Dashboard load error", e);
+    }
+}
+
+function renderFeeds(activity, tops) {
+    const actList = document.getElementById('recentActivityList');
+    if (activity && activity.length > 0) {
+        actList.innerHTML = activity.map(a => `
+            <li class="feed-item">
+                <div class="feed-item-left">
+                    <h4>${a.action}</h4>
+                    <p>${a.brand} - ${a.model}</p>
+                </div>
+                <div class="feed-item-right">${a.time_ago}</div>
+            </li>
+        `).join('');
+    } else {
+        actList.innerHTML = '<li class="feed-item"><p>Awaiting ingestion...</p></li>';
+    }
+
+    const topsList = document.getElementById('topProductsList');
+    if (tops && tops.length > 0) {
+        topsList.innerHTML = tops.map(t => `
+            <li class="feed-item">
+                <div class="feed-item-left" style="overflow: hidden;">
+                    <h4 style="white-space:nowrap;text-overflow:ellipsis;overflow:hidden;">${t.brand}</h4>
+                    <p style="white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:200px;">${t.model}</p>
+                </div>
+                <div class="feed-item-right">${formatPrice(t.price, t.currency)}</div>
+            </li>
+        `).join('');
     }
 }
 
@@ -162,23 +217,44 @@ async function openProductModal(productId) {
 // Charts Logic
 Chart.defaults.color = "#a0a0b0";
 Chart.defaults.font.family = "'Outfit', sans-serif";
+if (typeof ChartDataLabels !== 'undefined') {
+    Chart.register(ChartDataLabels);
+}
 
 function renderSourceChart(data) {
     const ctx = document.getElementById('sourceChart').getContext('2d');
     if (charts.source) charts.source.destroy();
 
+    const total = Object.values(data).reduce((acc, val) => acc + val, 0);
+
     charts.source = new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: Object.keys(data),
+            labels: Object.keys(data).map(k => k.toUpperCase()),
             datasets: [{
                 data: Object.values(data),
-                backgroundColor: ['#9d4edd', '#c9184a', '#48cae4'],
+                backgroundColor: ['#9d4edd', '#ff8a80', '#48cae4', '#b388ff'],
                 borderWidth: 0,
                 hoverOffset: 10
             }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '75%' }
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            cutout: '75%',
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 20 } },
+                datalabels: {
+                    color: '#fff',
+                    font: { weight: 'bold', size: 14 },
+                    formatter: (value) => total > 0 ? ((value * 100) / total).toFixed(0) + '%' : '',
+                    anchor: 'end',
+                    align: 'end',
+                    offset: -5
+                }
+            },
+            layout: { padding: 30 }
+        }
     });
 }
 

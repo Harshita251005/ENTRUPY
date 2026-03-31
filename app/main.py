@@ -132,8 +132,39 @@ async def get_analytics(db: AsyncSession = Depends(get_db), _ = Depends(get_api_
     brand_result = await db.execute(brand_stmt)
     average_price_by_brand = {row[0]: round(row[1], 2) for row in brand_result.all() if row[0]}
     
+    # Recent Activity
+    activity_stmt = select(Product).order_by(Product.updated_at.desc()).limit(5)
+    activity_result = await db.execute(activity_stmt)
+    recent_activity = [
+        {
+            "id": p.id,
+            "model": p.model,
+            "brand": p.brand,
+            "action": "Price Updated" if p.updated_at > p.created_at else "Item Added",
+            "time_ago": "Just now" # simplified for demo
+        } for p in activity_result.scalars().all()
+    ]
+    
+    # Top Products
+    top_stmt = select(Product).order_by(Product.current_price.desc()).limit(5)
+    top_result = await db.execute(top_stmt)
+    top_products = [
+        {"id": p.id, "model": p.model, "brand": p.brand, "price": p.current_price, "currency": p.currency} 
+        for p in top_result.scalars().all()
+    ]
+    
+    # Trend Indicators (Mocked)
+    trends = {
+        "total": "+12%",
+        "avg": "-2%",
+        "activity": "+5%"
+    }
+    
     return {
         "total_products": total_products,
         "products_by_source": products_by_source,
-        "average_price_by_brand": average_price_by_brand
+        "average_price_by_brand": average_price_by_brand,
+        "trends": trends,
+        "recent_activity": recent_activity,
+        "top_products": top_products
     }

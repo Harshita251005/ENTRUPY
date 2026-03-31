@@ -28,10 +28,20 @@ class ProductResponse(ProductBase):
     class Config:
         from_attributes = True
 
+class ActivityItem(BaseModel):
+    id: str
+    model: str
+    brand: str
+    action: str
+    time_ago: str
+
 class AnalyticsResponse(BaseModel):
     total_products: int
     products_by_source: dict
     average_price_by_brand: dict
+    trends: dict = {}
+    recent_activity: List[ActivityItem] = []
+    top_products: List[dict] = []
 
 class EventPayload(BaseModel):
     product_id: str
