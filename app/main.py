@@ -6,10 +6,15 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 from typing import List
 import logging
 import asyncio
 from datetime import datetime
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from app.database import engine, Base, get_db, AsyncSessionLocal
 from app.models import Product, PriceHistory, EventOutbox, ApiKey
@@ -20,8 +25,8 @@ from app.notifier import outbox_processor
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-API_KEY = "super-secret-key"
-api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+API_KEY = os.environ.get("ENTRUPY_API_KEY", "super-secret-key")
+api_key_header = APIKeyHeader(name=os.environ.get("ENTRUPY_API_KEY_NAME", "X-API-Key"), auto_error=False)
 
 async def get_api_key(api_key: str = Security(api_key_header), db: AsyncSession = Depends(get_db)):
     if not api_key:
@@ -87,11 +92,11 @@ async def list_products(
     min_price: float = None,
     max_price: float = None,
     limit: int = Query(50, le=100),
-    offset: int = 0,
+    page: int = Query(1, ge=1),
     db: AsyncSession = Depends(get_db),
     _ = Depends(get_api_key)
 ):
-    stmt = select(Product)
+    stmt = select(Product).options(selectinload(Product.price_history))
     if source:
         stmt = stmt.where(Product.source == source)
     if min_price is not None:
@@ -99,6 +104,7 @@ async def list_products(
     if max_price is not None:
         stmt = stmt.where(Product.current_price <= max_price)
     
+    offset = (page - 1) * limit
     stmt = stmt.limit(limit).offset(offset)
     result = await db.execute(stmt)
     products = result.scalars().all()

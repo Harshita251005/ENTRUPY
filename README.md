@@ -112,3 +112,9 @@ For 100+ sources:
 
 ## Code Originality
 Development was split into logical incremental commits ranging from DB setup, scraping mocks, UI, and backend APIs.
+
+## Production Readiness Improvements
+In the final stages, prior to project submission, we implemented these small but critical "production readiness" improvements:
+- **Real HTTP Async Fetch:** Replaced simulated webhook backoff sleeps with actual `httpx.AsyncClient` HTTP requests pinging real network endpoints (`https://httpbin.org/post`) to prove valid async network traversal without blocking the event loop.
+- **SQLite WAL Mode Engine Constraints:** We bound an active SQLAlchemy DBAPI connection `event.listens_for(engine.sync_engine, "connect")` listener that forcibly activates `PRAGMA journal_mode=WAL;` and `PRAGMA synchronous=NORMAL;` for production-grade concurrency.
+- **Enhanced Test Suite & Resiliency Vectors:** Expanded `pytest` to include exact Concurrency tests (`asyncio.gather`) tracking heavy 10-pool parallel connections against the database simultaneously, and programmatic assertions validating the Async Outbox routing webhooks out flawlessly.

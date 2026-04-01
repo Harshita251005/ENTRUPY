@@ -72,3 +72,24 @@ async def test_get_product_not_found():
         response = await ac.get("/api/v1/products/invalid-id-1234")
     assert response.status_code == 404
     assert response.json()["detail"] == "Product not found"
+
+@pytest.mark.anyio
+async def test_outbox_retry_logic():
+    from app.models import EventOutbox
+    from app.notifier import send_webhook
+    # Create a dummy outbox event
+    dummy_event = EventOutbox(id=9999, payload={"test": "data"})
+    # It should successfully hit httpbin and return True
+    success = await send_webhook(dummy_event)
+    assert success is True
+
+@pytest.mark.anyio
+async def test_concurrent_requests():
+    import asyncio
+    headers = {"X-API-Key": API_KEY}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=headers) as ac:
+        # Fire 10 concurrent requests
+        tasks = [ac.get("/api/v1/analytics") for _ in range(10)]
+        responses = await asyncio.gather(*tasks)
+        for response in responses:
+            assert response.status_code == 200

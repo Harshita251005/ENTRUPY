@@ -46,6 +46,8 @@ coverage.xml
 # Databases
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 !sample_products/
 
 # IDEs

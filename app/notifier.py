@@ -16,11 +16,9 @@ async def send_webhook(event: EventOutbox):
     try:
         async with httpx.AsyncClient() as client:
             logger.info(f"Firing webhook for event {event.id}...")
-            # We mock a tiny sleep to simulate network
-            await asyncio.sleep(0.5)
-            # In a real scenario, we do: response = await client.post(MOCK_WEBHOOK_URL, json=event.payload)
-            # Since we don't have a real endpoint, we just mock success
-            success = True 
+            # We hit a real mock endpoint (e.g. httpbin.org) to demonstrate httpx usage
+            response = await client.post("https://httpbin.org/post", json=event.payload)
+            success = response.status_code == 200 
             
             if success:
                 return True
